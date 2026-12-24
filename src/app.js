@@ -4,7 +4,7 @@ import { validateRegistration } from '../public/js/validation-rules.js';
 import {
   calculateAchievements,
   levelForScore,
-  validateRunResultShape,
+  validateRunResult,
 } from '../public/js/game-rules.js';
 import { isPlainObject, parseLeaderboardLimit, validateLogin, validateRefreshBody } from './validation.js';
 
@@ -321,11 +321,12 @@ export function createApp({ store, config, tokens }) {
       return sendError(res, 422, 'RUN_EXPIRED', 'Время забега истекло');
     }
 
-    const validation = validateRunResultShape(req.body);
+    const serverElapsedMs = Math.max(0, submittedAt - run.startedAt);
+    const validation = validateRunResult({ ...req.body, serverElapsedMs });
     if (!validation.ok) {
       return sendError(res, 422, 'VALIDATION_ERROR', 'Результат забега не прошёл проверку', validation.errors);
     }
-    const { kills, eliteKills, durationMs, score } = req.body;
+    const { kills, eliteKills, durationMs, score } = validation.value;
     const level = levelForScore(score);
     const commit = store.commitRunResult({
       runId,
