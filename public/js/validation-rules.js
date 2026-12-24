@@ -14,7 +14,7 @@ export function usernameError(value) {
   if (typeof value !== 'string' || value.length === 0) {
     return 'Введите логин';
   }
-  if (value.length <= USERNAME_MIN) {
+  if (value.length < USERNAME_MIN) {
     return `Логин должен содержать от ${USERNAME_MIN} до ${USERNAME_MAX} символов`;
   }
   if (value.length > USERNAME_MAX) {
