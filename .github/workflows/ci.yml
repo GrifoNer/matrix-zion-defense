@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Линтер, автотесты и тестовая сборка (Node.js 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Получение исходного кода
+        uses: actions/checkout@v4
+
+      - name: Установка Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Проверка кода линтером (ESLint)
+        run: npm run lint
+
+      - name: Автотесты (Unit + Integration, node --test)
+        run: npm test
+
+      - name: Тестовая сборка (dist/)
+        run: npm run build
+
+      - name: Артефакт тестовой сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-defense-dist
+          path: dist/
+          retention-days: 7
