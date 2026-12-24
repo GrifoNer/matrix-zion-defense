@@ -304,6 +304,8 @@ export class MatrixGame {
   setPauseButton(paused) {
     if (!this.hud.pauseBtn) return;
     this.hud.pauseBtn.textContent = paused ? 'Продолжить' : 'Пауза';
+    // Кнопка блокируется только после завершения забега и снова доступна при старте нового.
+    this.hud.pauseBtn.disabled = this.state === 'over';
   }
 
   showPause() {
