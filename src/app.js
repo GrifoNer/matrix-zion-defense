@@ -198,6 +198,12 @@ export function createApp({ store, config, tokens }) {
     if (!session || session.userId !== Number(sub)) {
       return sendError(res, 401, 'INVALID_REFRESH_TOKEN', 'Refresh Token недействителен');
     }
+    if (session.revokedAt !== null) {
+      return sendError(res, 401, 'SESSION_REVOKED', 'Сессия отозвана');
+    }
+    if (session.expiresAt <= now()) {
+      return sendError(res, 401, 'SESSION_EXPIRED', 'Срок действия сессии истёк');
+    }
     const presentedHash = tokens.hashToken(refreshToken);
     if (!tokens.safeEqualHex(presentedHash, session.refreshHash)) {
       // Предъявлен ранее выданный (уже ротированный) токен активной сессии —
