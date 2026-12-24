@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="«Матрица: Защита Зиона» — браузерная аркада: уничтожайте агентов, набирайте очки и соревнуйтесь в таблице лидеров.">
+  <meta name="theme-color" content="#020604">
+  <title>Матрица: Защита Зиона — браузерная аркада</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+  <main id="main" class="app-shell">
+    <!-- Загрузка / проверка сессии -->
+    <section id="screen-loading" class="screen screen--center" aria-labelledby="loading-title">
+      <div class="loader" aria-hidden="true"></div>
+      <h1 id="loading-title" class="loading-title">Подключение к Матрице…</h1>
+      <p class="muted">Проверяем сессию и загружаем прогресс</p>
+    </section>
+
+    <!-- Авторизация и регистрация -->
+    <section id="screen-auth" class="screen auth" aria-labelledby="auth-title" hidden>
+      <div class="auth-brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <p class="eyebrow">Симуляция · Аркада · REST API</p>
+        <h1 id="auth-title" class="auth-title">МАТРИЦА</h1>
+        <p class="auth-subtitle">Защита Зиона</p>
+        <p class="lead">Агенты Смита прорываются в Зион. Управляйте «Избранным», уничтожайте программы-агентов и удерживайте последний рубеж как можно дольше. Огонь ведётся автоматически — думайте о манёвре.</p>
+      </div>
+
+      <div class="auth-side">
+        <div class="panel auth-panel">
+          <div class="tabs" role="tablist" aria-label="Вход или регистрация">
+            <button id="tab-login" class="tab is-active" type="button" role="tab" aria-selected="true" aria-controls="auth-form" tabindex="0">Вход</button>
+            <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false" aria-controls="auth-form" tabindex="-1">Регистрация</button>
+          </div>
+
+          <p id="auth-notice" class="form-notice" role="status" hidden></p>
+
+          <form id="auth-form" novalidate>
+            <div class="field">
+              <label for="auth-username">Логин</label>
+              <input id="auth-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" required aria-describedby="username-hint">
+              <p id="username-hint" class="hint">От 3 до 20 символов: латинские буквы, цифры и «_».</p>
+            </div>
+            <div class="field">
+              <label for="auth-password">Пароль</label>
+              <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="64" required aria-describedby="password-hint">
+              <p id="password-hint" class="hint">Пароль от аккаунта.</p>
+            </div>
+            <p id="auth-error" class="form-error" role="alert" hidden></p>
+            <button id="auth-submit" class="btn btn--primary btn--wide btn--large" type="submit">Войти</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2 class="info-panel__title">Как играть</h2>
+          <ul class="steps">
+            <li>Двигайтесь: WASD, стрелки или зажмите мышь / палец на поле.</li>
+            <li>Огонь автоматический: цель — ближайший агент.</li>
+            <li>Обычный агент даёт 10 очков, Агент Смит — 25. Каждые 80 очков — новый уровень.</li>
+            <li>Забег заканчивается при нулевой целостности или по кнопке «Завершить забег».</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h2 class="info-panel__title">Лучшие в Матрице</h2>
+          <ol id="auth-top" class="mini-top">
+            <li class="muted">Загружаем рекорды…</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Основное приложение -->
+    <section id="screen-app" class="screen" hidden>
+      <header class="topbar">
+        <button id="brand-home" class="brand-small" type="button" aria-label="Матрица: Защита Зиона — на главную">
+          МАТРИЦА
+          <span>ЗАЩИТА ЗИОНА</span>
+        </button>
+        <nav class="main-nav" aria-label="Основная навигация">
+          <button class="nav-btn is-active" type="button" data-nav="lobby" aria-current="page">Играть</button>
+          <button class="nav-btn" type="button" data-nav="profile">Профиль</button>
+          <button class="nav-btn" type="button" data-nav="leaderboard">Рекорды</button>
+        </nav>
+        <div class="user-chip">
+          <span id="user-name" class="user-name">Игрок</span>
+          <button id="logout-btn" class="btn btn--ghost btn--small" type="button">Выйти</button>
+        </div>
+      </header>
+
+      <p id="global-error" class="banner banner--error" role="alert" hidden></p>
+
+      <!-- Лобби -->
+      <div id="view-lobby" class="view">
+        <div class="panel">
+          <div class="hero">
+            <div>
+              <p class="eyebrow">Сектор 7 · Последний рубеж</p>
+              <h1>Защита Зиона</h1>
+              <p class="lead">Красная таблетка принята. Агенты появляются с краёв поля и идут к вам; «Избранный» стреляет сам, а вы отвечаете за движение и дистанцию. Каждый пятый противник — элитный Агент Смит. Чем дольше держитесь, тем выше уровень и сложнее волны.</p>
+              <div class="hero-actions">
+                <button id="start-game-btn" class="btn btn--primary btn--large" type="button">Начать забег</button>
+                <button id="lobby-leaderboard-btn" class="btn" type="button">Таблица лидеров</button>
+              </div>
+              <p id="lobby-error" class="form-error lobby-error" role="alert" hidden></p>
+            </div>
+            <div class="hero-stats" aria-label="Ваш прогресс">
+              <div class="stat-card">
+                <span class="stat-label">Лучший счёт</span>
+                <strong id="lobby-best" class="stat-value">0</strong>
+                <span class="stat-note">очков за забег</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Лучший уровень</span>
+                <strong id="lobby-level" class="stat-value">1</strong>
+                <span class="stat-note">из 10</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Забегов</span>
+                <strong id="lobby-games" class="stat-value">0</strong>
+                <span class="stat-note">всего завершено</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Агентов уничтожено</span>
+                <strong id="lobby-kills" class="stat-value">0</strong>
+                <span class="stat-note">за всё время</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Правила игры</h2>
+          <p>Победа — продержаться как можно дольше и попасть в таблицу лидеров</p>
+        </div>
+        <div class="rules-grid">
+          <article class="rule-card">
+            <span class="rule-num">01</span>
+            <h3>Управление</h3>
+            <p><strong>WASD</strong> или <strong>стрелки</strong> — движение. На телефоне и планшете зажмите поле и ведите палец. <strong>P</strong> или <strong>Esc</strong> — пауза.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-num">02</span>
+            <h3>Огонь</h3>
+            <p>«Избранный» автоматически стреляет в ближайшего агента в радиусе поражения. Обычный агент выдерживает 2 попадания, Агент Смит — 5.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-num">03</span>
+            <h3>Очки и уровни</h3>
+            <p>Обычный агент — <strong>10 очков</strong>, Агент Смит — <strong>25</strong>. Каждые <strong>80 очков</strong> повышают уровень (максимум 10) и восстанавливают 15 единиц целостности.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-num">04</span>
+            <h3>Конец забега</h3>
+            <p>Контакт с агентом отнимает 12 единиц целостности. При нуле игра заканчивается, результат сохраняется на сервере. Забег также можно завершить из паузы.</p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Игровой экран -->
+      <div id="view-game" class="view game-view" hidden>
+        <h1 class="sr-only">Игровое поле</h1>
+        <div class="game-top">
+          <div class="hud" role="group" aria-label="Состояние игрока">
+            <div class="hud-item">
+              <span class="hud-label">Очки</span>
+              <strong id="hud-score">0</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">Уровень</span>
+              <strong id="hud-level">1</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">Убийства</span>
+              <strong id="hud-kills">0</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">Время</span>
+              <strong id="hud-time">00:00</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">Рекорд</span>
+              <strong id="hud-best">0</strong>
+            </div>
+            <div class="hud-hp">
+              <span class="hud-label">Целостность</span>
+              <progress id="hud-hp" max="100" value="100" aria-label="Целостность игрока"></progress>
+              <span id="hud-hp-text">100</span>
+            </div>
+          </div>
+          <button id="pause-btn" class="btn pause-btn" type="button">Пауза</button>
+        </div>
+
+        <div id="game-stage" class="game-stage">
+          <canvas id="game-canvas" width="960" height="540" aria-label="Игровое поле. Зелёный курсор — ваш персонаж. Красные агенты появляются с краёв, огонь ведётся автоматически. Управление: WASD, стрелки или зажатая мышь / палец."></canvas>
+
+          <div id="overlay-pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+            <div class="overlay-card">
+              <h2 id="pause-title">Пауза</h2>
+              <p>Симуляция остановлена. Можно продолжить или завершить забег — набранные очки будут сохранены.</p>
+              <div class="overlay-actions">
+                <button id="resume-btn" class="btn btn--primary" type="button">Продолжить</button>
+                <button id="finish-btn" class="btn" type="button">Завершить и сохранить</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="overlay-result" class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+            <div class="overlay-card">
+              <h2 id="result-title">Забег завершён</h2>
+              <p id="result-subtitle">Целостность достигла нуля</p>
+              <div class="result-stats" aria-label="Итоги забега">
+                <div class="result-stat"><span>Очки</span><strong id="result-score">0</strong></div>
+                <div class="result-stat"><span>Уровень</span><strong id="result-level">1</strong></div>
+                <div class="result-stat"><span>Убийства</span><strong id="result-kills">0</strong></div>
+                <div class="result-stat"><span>Элитные</span><strong id="result-elite">0</strong></div>
+                <div class="result-stat"><span>Время</span><strong id="result-time">00:00</strong></div>
+              </div>
+              <p id="result-status" class="result-status" role="status" aria-live="polite"></p>
+              <div class="overlay-actions">
+                <button id="retry-save-btn" class="btn btn--primary" type="button" hidden>Повторить сохранение</button>
+                <button id="again-btn" class="btn btn--primary" type="button" disabled>Играть снова</button>
+                <button id="menu-btn" class="btn" type="button">В меню</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-hint" aria-label="Подсказки по управлению">
+          <span><strong>Движение:</strong> WASD / стрелки / зажать мышь или палец на поле</span>
+          <span><strong>Огонь:</strong> автоматически по ближайшему агенту</span>
+          <span><strong>Пауза:</strong> P или Esc</span>
+        </div>
+      </div>
+
+      <!-- Профиль -->
+      <div id="view-profile" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <h1 class="page-title">Профиль</h1>
+            <p id="profile-since" class="page-subtitle">Статистика сохраняется на сервере</p>
+          </div>
+          <button id="profile-refresh-btn" class="btn btn--small" type="button">Обновить</button>
+        </div>
+        <p id="profile-error" class="banner banner--error" role="alert" hidden></p>
+
+        <div class="stats-grid" aria-label="Статистика игрока">
+          <div class="stat-card">
+            <span class="stat-label">Игрок</span>
+            <strong id="profile-username" class="stat-value">—</strong>
+            <span class="stat-note">позывной в Матрице</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Лучший счёт</span>
+            <strong id="stat-best" class="stat-value">0</strong>
+            <span class="stat-note">очков за забег</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Лучший уровень</span>
+            <strong id="stat-level" class="stat-value">1</strong>
+            <span class="stat-note">из 10</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Забегов</span>
+            <strong id="stat-games" class="stat-value">0</strong>
+            <span class="stat-note">завершено</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Убийства</span>
+            <strong id="stat-kills" class="stat-value">0</strong>
+            <span class="stat-note">агентов всего</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Элитные агенты</span>
+            <strong id="stat-elite" class="stat-value">0</strong>
+            <span class="stat-note">Агентов Смита</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Время в игре</span>
+            <strong id="stat-time" class="stat-value">0 с</strong>
+            <span class="stat-note">суммарно за забеги</span>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Достижения</h2>
+          <p id="achievements-summary">Открыто 0 из 5</p>
+        </div>
+        <div id="achievements-list" class="achievements-grid" aria-label="Достижения"></div>
+
+        <div class="section-head">
+          <h2>Активные сессии</h2>
+          <p>Выход из аккаунта немедленно отзывает текущую сессию на сервере</p>
+        </div>
+        <p id="sessions-empty" class="empty-state" hidden>Активных сессий нет.</p>
+        <ul id="sessions-list" class="sessions-list" aria-label="Активные сессии"></ul>
+      </div>
+
+      <!-- Таблица лидеров -->
+      <div id="view-leaderboard" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <h1 class="page-title">Таблица лидеров</h1>
+            <p class="page-subtitle">Топ игроков по лучшему счёту за один забег</p>
+          </div>
+          <button id="leaderboard-refresh-btn" class="btn btn--small" type="button">Обновить</button>
+        </div>
+        <p id="leaderboard-error" class="banner banner--error" role="alert" hidden></p>
+        <div class="table-wrap">
+          <table id="leaderboard-table" class="leaderboard-table">
+            <caption class="sr-only">Лучшие результаты игроков</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-rank">#</th>
+                <th scope="col">Игрок</th>
+                <th scope="col">Лучший счёт</th>
+                <th scope="col">Уровень</th>
+                <th scope="col">Забегов</th>
+                <th scope="col">Убийств</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+        <p id="leaderboard-empty" class="empty-state" hidden>Пока нет завершённых забегов — станьте первым в таблице лидеров.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    «Матрица: Защита Зиона» — учебный проект по ПМ.05 «Проектирование и разработка информационных систем», 2026
+  </footer>
+
+  <noscript>
+    <p class="banner banner--error" role="alert">Для работы игры необходим JavaScript. Включите его в настройках браузера.</p>
+  </noscript>
+</body>
+</html>
