@@ -52,7 +52,7 @@ export const RUN = Object.freeze({
 /** Уровень по набранным очкам: 0–79 → 1, 80–159 → 2, …, 720+ → 10. */
 export function levelForScore(score) {
   const safe = Number.isFinite(score) && score > 0 ? score : 0;
-  return Math.min(SCORE.maxLevel, Math.max(1, Math.ceil(safe / SCORE.levelStep)));
+  return Math.min(SCORE.maxLevel, 1 + Math.floor(safe / SCORE.levelStep));
 }
 
 /** Очки за одного уничтоженного агента (обычного или элитного). */
