@@ -296,6 +296,9 @@ export function createApp({ store, config, tokens }) {
       return sendError(res, 400, 'INVALID_USER_ID', 'userId должен быть положительным целым числом');
     }
     const userId = Number(raw);
+    if (userId !== req.auth.userId) {
+      return sendError(res, 403, 'FORBIDDEN', 'Доступ к прогрессу другого пользователя запрещён');
+    }
     const progress = store.getProgress(userId);
     if (!progress) return sendError(res, 404, 'PROGRESS_NOT_FOUND', 'Прогресс не найден');
     return res.json({ progress: serializeProgress(progress) });
