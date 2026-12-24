@@ -190,6 +190,7 @@ export function createStore(db) {
           `SELECT u.username, p.best_score, p.best_level, p.total_games, p.total_kills, p.total_elite_kills
              FROM progress p
              JOIN users u ON u.id = p.user_id
+            WHERE p.total_games > 0
             ORDER BY p.best_score DESC, p.best_level DESC, p.updated_at ASC, u.username ASC
             LIMIT ?`,
         )
