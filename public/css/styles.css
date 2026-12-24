@@ -912,7 +912,6 @@ input {
 .game-stage {
   position: relative;
   width: 100%;
-  min-width: 720px;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -1295,6 +1294,10 @@ input {
 
   .game-top {
     flex-direction: column;
+  }
+
+  .game-stage {
+    min-width: 0;
   }
 
   .hud {
