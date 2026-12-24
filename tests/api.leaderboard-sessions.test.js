@@ -276,6 +276,19 @@ describe('API: общие HTTP-контракты и безопасность', 
     assert.equal(response.body.error.code, 'PAYLOAD_TOO_LARGE');
   });
 
+  it('Неподдерживаемая Content-Type / кодировка тела отклоняется с кодом 415', async (t) => {
+    const ctx = createTestContext();
+    t.after(() => ctx.close());
+
+    const response = await ctx.request
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json; charset=iso-8859-1')
+      .send('{"username":"NeoOne","password":"Matrix123"}');
+    assert.equal(response.status, 415);
+    assert.equal(response.body.error.code, 'UNSUPPORTED_MEDIA_TYPE');
+    assert.equal(JSON.stringify(response.body).includes('stack'), false);
+  });
+
   it('Ошибки API не раскрывают стек вызовов и внутренние детали', async (t) => {
     const ctx = createTestContext();
     t.after(() => ctx.close());
